@@ -1,0 +1,16 @@
+Version: 1.0
+ProjectId: dcbdbb5b-4944-49ed-ac22-13df973cad4f
+
+RestoreWorkspace: Default
+SaveWorkspace: Default
+AlwaysSaveHistory: Default
+
+EnableCodeIndexing: Yes
+UseSpacesForTab: Yes
+NumSpacesForTab: 2
+Encoding: UTF-8
+
+RnwWeave: Sweave
+LaTeX: pdfLaTeX
+
+ProjectName: fluorescence raw data processing
