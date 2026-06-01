@@ -1,0 +1,216 @@
+```{r Data import}
+source("functions.R")
+#Make a list of the paths of files so that R can import with read_csv
+file_list <- list.files(path = "./raw_data/031825",
+                        full.names = TRUE, ignore.case = TRUE, pattern = "day_(\\d|\\d\\d).csv$")
+#Import raw data from csv
+plate_data <-
+  file_list |>
+  map_df(~read_data(., skip = 1)) |>
+  group_by(`Well ID`, Plate) |>
+  dplyr::mutate(
+    begin = min(read_time),
+         read_interval = begin %--% read_time,
+         read_timeDays = as.numeric(as.duration((read_interval)/ddays(1)))) |>
+  ungroup()|>
+ dplyr::select(-c(read_interval, Name, begin))
+
+#Remove duplicate wells from robot instructions
+map <- read_csv("platemaps/platemap_031825.csv") |>
+  mutate(starvation = case_when(starvation == "N_starve" ~ "N_limited",
+                                starvation == "P_starve" ~ "P_limited",
+                                T ~ "control")) |>
+  select(-c(transfer_volume, media_volume, note, media_source, source_tube))
+
+mapped_data <- inner_join(plate_data, map, by = c('Plate' = 'plate_number', 'Well' = 'dest_well')) |>
+  group_by(read_time, Plate) |>
+  mutate(log_chlA_bc = log10(chlA) - log10(mean(chlA[culture == "BLANK"])),
+         log_PC_bc = log10(PC) - log10(mean(PC[culture == "BLANK"])),
+         blank_chlA = chlA - mean(chlA[culture == "BLANK"]),
+         blank_PC = PC - mean(PC[culture == "BLANK"])) |>
+  ungroup() |>
+  unite(Plate, Well, sep = "_", col = p_well, remove = FALSE)
+
+PC_data <- mapped_data |>
+  select(-c(chlA, blank_chlA, log_chlA_bc)) |>
+  filter(culture %in% c("LE19-41.2","LE19-114.1"))
+
+write.csv(file = "./mapped_data/PC_031825.csv", x = PC_data)
+
+chl_data <- mapped_data |>
+  select(-c(PC, blank_PC, log_PC_bc)) |>
+  filter(! culture %in% c("LE19-41.2","LE19-114.1","BLANK"))
+
+write.csv(file = "./mapped_data/chl_031825.csv", x = chl_data)
+```
+
+```{r Plot fluorescence data}
+facet_data <- full_data |>
+  mutate(P_level = factor(paste(P_ug_L, "μg/L P")),
+         N_level = factor(paste(N_ug_L, "μg/L N")))
+
+blank_facets <- subset(facet_data, culture == "BLANK") |>
+  group_by(read_day) %>%
+  dplyr::summarise(across(c(log_chlA_bc, log_PC_bc),
+                   list(avg = mean, sd = sd, se = ~( sd(.x)/sqrt(n()))),
+                   .names = "{.fn}_{.col}"))
+
+sample_facets <- subset(facet_data, culture != "BLANK") |>
+  dplyr::mutate(facet1 = P_level,
+         facet2 = N_level) |>
+  arrange(read_timeDays) |>
+  group_by(p_well) 
+#   mutate(chlA_SG = sgolayfilt(chlA, p = 2, n = 5)) |>
+#    ungroup()
+# 
+# sgolayfilt(sample_facets$chlA)
+
+
+#Make sure blank data has data in every panel when faceting by media P_ug_L
+all_blank_facets <- merge(blank_facets,
+                          data.frame(unique(sample_facets[c("facet1","facet2")])))
+
+#Phycocyanin plot P
+PC_plot_P <- ggplot(data = filter(sample_facets, 
+                                  starvation == "P_limited",
+                                  culture %in% c("LE19-114.1","LE19-41.2")), aes(x = read_timeDays, y = log_PC_bc, color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F,shape = 21, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
+              aes(x = read_day, y = avg_log_PC_bc), color = "gray") +
+   # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
+   #             aes(x= read_day, ymin = avg_log_PC_bc - 2 * se_log_PC_bc,
+   #                 ymax = avg_log_PC_bc + 2 * se_log_PC_bc), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
+                                 "LE19-41.2" = "goldenrod1",
+                                "CM" =  "#BEBADA",
+                                "SC" = "#FB8072",
+                                "BLANK" = "gray"),
+                      labels = c("BLANK" = "Media Control",
+                                 "CM" = "C. microporum",
+                                 "SC" = "S. capricornutum")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   # coord_cartesian(ylim = c(-.5, 3.0),
+   #                 xlim = c(0, 16)) +
+   facet_wrap(~factor(facet1,
+                       levels = c("0 μg/L P","5 μg/L P","10 μg/L P","20 μg/L P",
+                                  "50 μg/L P","100 μg/L P","200 μg/L P",
+                                  "500 μg/L P","1509 μg/L P")),
+              nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave("./figures/P_PC_031825.png", PC_plot_P, width = 200, height = 180, units = 'mm', dpi = 450)
+
+#Phycocyanin plot N
+PC_plot_N <- ggplot(data = filter(sample_facets, 
+                                  culture %in% c("LE19-114.1","LE19-41.2"),
+                                  starvation == "N_limited"), aes(x = read_timeDays, y = log_PC_bc, color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F,shape = 21, data = filter(all_blank_facets),
+              aes(x = read_day, y = avg_log_PC_bc), color = "gray") +
+   # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+   #             aes(x= read_day, ymin = avg_log_PC_bc - 2 * se_log_PC_bc,
+   #                 ymax = avg_log_PC_bc + 2 * se_log_PC_bc), width = 0.5, color = "gray") +
+   scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
+                                 "LE19-41.2" = "goldenrod1",
+                                "CM" =  "#BEBADA",
+                                "SC" = "#FB8072",
+                                "BLANK" = "gray"),
+                      labels = c("BLANK" = "Media Control",
+                                 "CM" = "C. microporum",
+                                 "SC" = "S. capricornutum")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   # coord_cartesian(ylim = c(-.50, 3.0),
+   #                 xlim = c(0, 16)) +
+   facet_wrap(~factor(facet2,
+                       levels = c("0 μg/L N","40 μg/L N","80 μg/L N",
+                                  "150 μg/L N","300 μg/L N","1000 μg/L N",
+                                  "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )),
+              nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave("./figures/N_PC_031825.png", PC_plot_N, width = 200, height = 180, units = 'mm', dpi = 450)
+
+#Chlorophyll plot P
+chl_plot_P <- ggplot(data = filter(sample_facets, 
+                                   culture %in% c("CM","SC"),
+                                   starvation == "P_limited"), aes(x = read_timeDays, y = log_chlA_bc, color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = filter(all_blank_facets),
+              aes(x = read_day, y = avg_log_chlA_bc), color = "gray") +
+   # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+   #             aes(x= read_day, ymin = avg_log_chlA_bc - 2 * se_log_chlA_bc,
+   #                 ymax = avg_log_chlA_bc + 2 * se_log_chlA_bc), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
+                                 "LE19-41.2" = "goldenrod1",
+                                "CM" =  "#BEBADA",
+                                "SC" = "#FB8072",
+                                "BLANK" = "gray"),
+                      labels = c("BLANK" = "Media Control",
+                                 "CM" = "C. microporum",
+                                 "SC" = "S. capricornutum")
+                      ) +
+   ylab("Log 10, Chlorophyll-A Fluorescence") +
+   xlab("Time (days)") +
+   #xlim(c(0,5))+
+   #coord_cartesian(ylim = c(-.10, 3.5)) +
+   facet_wrap(~factor(facet1,
+                       levels = c("0 μg/L P","5 μg/L P","10 μg/L P","20 μg/L P",
+                                  "50 μg/L P","100 μg/L P","200 μg/L P",
+                                  "500 μg/L P","1509 μg/L P")), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave("./figures/P_chlA_031825.png", chl_plot_P, width = 200, height = 180, units = 'mm', dpi = 450)
+
+#Chlorophyll plot N
+chl_plot_N <- ggplot(data = filter(sample_facets, 
+                                   culture %in% c("CM","SC"),
+                                   starvation == "N_limited"), aes(x = read_timeDays, y = log_chlA_bc, color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = filter(all_blank_facets),
+              aes(x = read_day, y = avg_log_chlA_bc), color = "gray") +
+   # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+   #             aes(x= read_day, ymin = avg_log_chlA_bc - 2 * se_log_chlA_bc,
+   #                 ymax = avg_log_chlA_bc + 2 * se_log_chlA_bc), width = 0.5, color = "gray") +
+   scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
+                                 "LE19-41.2" = "goldenrod1",
+                                "CM" =  "#BEBADA",
+                                "SC" = "#FB8072",
+                                "BLANK" = "gray"),
+                      labels = c("BLANK" = "Media Control",
+                                 "CM" = "C. microporum",
+                                 "SC" = "S. capricornutum")
+                      ) +
+   ylab("Log 10, Chlorophyll-A Fluorescence") +
+   xlab("Time (days)") +
+   # coord_cartesian(ylim = c(-.10, 3.5),
+   #                 xlim = c(0, 17)) +
+   facet_wrap(~factor(facet2,
+                       levels = c("0 μg/L N","40 μg/L N","80 μg/L N",
+                                  "150 μg/L N","300 μg/L N","1000 μg/L N",
+                                  "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )),
+              nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave("./figures/N_chlA_031825.png", chl_plot_N, width = 200, height = 180, units = 'mm', dpi = 450)
+
+```
+
+
