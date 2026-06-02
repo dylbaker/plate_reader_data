@@ -1,0 +1,146 @@
+
+
+```{r warning=FALSE}
+
+#Make a list of the paths of files so that R can import with read_csv
+file_list <- list.files(path = "./raw_data/061923",
+                        full.names = TRUE, ignore.case = TRUE, pattern = "day_.*.csv$")
+
+#Import plate data with annotations
+plate_data <-
+  file_list |>
+  map_df(~read_data(., skip = 1)) |>
+  group_by(`Well ID`, Plate) |>
+  dplyr::mutate(begin = min(read_time),
+         read_interval = begin %--% read_time,
+         read_timeDays = as.numeric(as.duration((read_interval)/ddays(1)))) |>
+  ungroup()|>
+ dplyr::select(-c(read_interval, Name, begin))
+
+#Import plate map data
+N_map <- read_csv("./platemaps/platemap_P_061923.csv")
+P_map <- read_csv("./platemaps/platemap_N_061923.csv")
+map_data <- rbind(N_map, P_map) |>
+  rename("culture" = Culture)
+
+#Some media control data lost in this step due to plate reader error. Not missing any sample data.
+raw_data <- inner_join(plate_data, map_data,
+                        by = c("Well", "Plate")) |>
+  filter(!is.na(PC), !is.na(chlA))
+  
+mapped_data <- inner_join(plate_data, map_data) |>
+  group_by(read_day) |>
+  mutate(log_chlA_bc = log10(chlA) - log10(mean(chlA[culture == "BLANK"])),
+         log_PC_bc = log10(PC) - log10(mean(PC[culture == "BLANK"])),
+         blank_chlA = chlA - mean(chlA[culture == "BLANK"]),
+         blank_PC = PC - mean(PC[culture == "BLANK"])) |>
+  ungroup() |>
+  unite(Plate, Well, sep = "_", col = p_well, remove = FALSE)
+
+PC_data <- mapped_data |>
+  dplyr::select(-c(chlA, blank_chlA, log_chlA_bc))
+
+write.csv(file = "./mapped_data/PC_061923.csv", x = PC_data)
+
+
+P_data <- filter(mapped_data, Treatment != "N_limited", p_well != "9_D7")
+  
+N_data <- filter(mapped_data, Treatment != 'P_limited')
+
+full_data <- bind_rows(N_data,P_data)
+
+```
+
+```{r plotting growth curves}
+
+facet_data <- full_data |>
+  mutate(P_level = factor(paste(P_ug_L, "μg/L P")),
+         N_level = factor(paste(N_ug_L, "μg/L N")))
+
+blank_facets <- subset(facet_data, culture == "BLANK") |>
+  group_by(read_day) %>%
+  dplyr::summarise(across(c(log_chlA_bc, log_PC_bc),
+                   list(avg = mean, sd = sd, se = ~( sd(.x)/sqrt(n()))),
+                   .names = "{.fn}_{.col}"))
+
+sample_facets <- subset(facet_data, culture != "BLANK") |>
+  dplyr::mutate(facet1 = P_level,
+         facet2 = N_level) |>
+  arrange(read_timeDays) |>
+  group_by(p_well) 
+
+
+#Make sure blank data has data in every panel when faceting by media P_ug_L
+all_blank_facets <- merge(blank_facets,
+                          data.frame(unique(sample_facets[c("facet1","facet2")])))
+
+#Phycocyanin plot
+PC_plot_P <- ggplot(data = filter(sample_facets, Treatment == "P_limited"), aes(x = read_timeDays, y = log10(PC), color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F,shape = 21, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
+              aes(x = read_day, y = avg_log_PC_bc), color = "gray") +
+   # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+   #             aes(x= read_day, ymin = avg_log10_PC - 2 * se_log10_PC,
+   #                 ymax = avg_log10_PC + 2 * se_log10_PC), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("22.4" = "chartreuse2",
+                                 "41.2" = "darkgoldenrod2",
+                                "84.1" =  "firebrick3",
+                                "LEP" = "purple",
+                                "BLANK" = "gray"),
+                      labels = c("22.4" = "LE18-22.4", 
+                                 "41.2" = "LE19-41.2",
+                                 "84.1" = "LE19-84.1",
+                                 "LEP" = "Pseudanabaena",
+                                "BLANK" = "Media Control")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   #coord_cartesian(ylim = c(-.10, 3.5)) +
+   facet_wrap(~factor(facet1, 
+                       levels = c("1 μg/L P","5 μg/L P","10 μg/L P","20 μg/L P",
+                                  "50 μg/L P","100 μg/L P","200 μg/L P",
+                                  "300 μg/L P","1509 μg/L P")), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave(filename = './figures/PC_P_061923.png',plot = PC_plot_P)
+
+#Phycocyanin plot
+PC_plot_N <- ggplot(data = filter(sample_facets, Treatment == "N_limited"), aes(x = read_timeDays, y = log10(PC), color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F,shape = 21, data = filter(all_blank_facets, facet1 == "1509 μg/L P"),
+              aes(x = read_day, y = avg_log_PC_bc), color = "gray") +
+   # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+   #             aes(x= read_day, ymin = avg_log10_PC - 2 * se_log10_PC,
+   #                 ymax = avg_log10_PC + 2 * se_log10_PC), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("22.4" = "chartreuse2",
+                                 "41.2" = "darkgoldenrod2",
+                                "84.1" =  "firebrick3",
+                                "LEP" = "purple",
+                                "BLANK" = "gray"),
+                      labels = c("22.4" = "LE18-22.4", 
+                                 "41.2" = "LE19-41.2",
+                                 "84.1" = "LE19-84.1",
+                                 "LEP" = "Pseudanabaena",
+                                "BLANK" = "Media Control")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   #coord_cartesian(ylim = c(-.10, 3.5))+
+   #xlim = c(0, 17)) +
+   facet_wrap(~factor(facet2, 
+                       levels = c("0 μg/L N","40 μg/L N","87 μg/L N",
+                                  "150 μg/L N","300 μg/L N","1000 μg/L N",
+                                  "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+
+ggsave(filename = './figures/PC_N_061923.png',plot = PC_plot_N)
+
+```

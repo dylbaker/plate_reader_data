@@ -1,0 +1,139 @@
+---
+title: "LowN_10_18_21"
+author: "Dylan Baker"
+date: "11/2/2021"
+modified: "06/02/26 DB"
+output: html_document
+---
+
+```{r warning=FALSE}
+
+#Make a list of the paths of files so that R can import with read_csv
+file_list <- list.files(path = "./raw_data/052223_N",
+                        full.names = TRUE, ignore.case = TRUE, pattern = "day_.*.csv$")
+getwd()
+#Import plate data with annotations
+plate_data <-
+  file_list |>
+  map_df(~read_data(., skip = 1)) |>
+  group_by(`Well ID`, Plate) |>
+  dplyr::mutate(begin = min(read_time),
+         read_interval = begin %--% read_time,
+         read_timeDays = as.numeric(as.duration((read_interval)/ddays(1)))) |>
+  ungroup()|>
+ dplyr::select(-c(read_interval, Name, begin))
+
+#Import plate map data
+map_data <- read_csv("./platemaps/platemap_N_052223.csv") |>
+  rename("culture" = Culture)
+
+mapped_data <- inner_join(plate_data, map_data) |>
+  group_by(read_day) |>
+  mutate(log_chlA_bc = log10(chlA) - log10(mean(chlA[culture == "BLANK"])),
+         log_PC_bc = log10(PC) - log10(mean(PC[culture == "BLANK"])),
+         blank_chlA = chlA - mean(chlA[culture == "BLANK"]),
+         blank_PC = PC - mean(PC[culture == "BLANK"])) |>
+  ungroup() |>
+  unite(Plate, Well, sep = "_", col = p_well, remove = FALSE)
+
+chl_data <- mapped_data |>
+  dplyr::select(-c(PC, blank_PC, log_chlA_bc)) |>
+  filter(p_well != "4_E4", !is.na(chlA))
+
+write.csv(file = "./mapped_data/chlN_052225.csv", x = chl_data)
+
+PC_data <- mapped_data |>
+  dplyr::select(-c(chlA, blank_chlA, log_chlA_bc))
+
+write.csv(file = "./mapped_data/PCN_052225.csv", x = PC_data)
+
+P_data <- filter(mapped_data, Treatment != "N_limited")
+
+N_data <- filter(mapped_data, Treatment != 'P_limited')
+```
+
+```{r plotting growth curves}
+facet_data <- N_data |>
+  dplyr::mutate(N_level = factor(paste(N_ug_L, "μg/L N")),
+         log10_chlA = log10(chlA),
+         log10_PC = log10(PC))
+
+blank_facets <- subset(facet_data, culture == "BLANK") |>
+  group_by(read_day, culture) %>%
+  dplyr::summarise(across(c(log10_chlA, log10_PC),
+                   list(avg = mean, sd = sd, se = ~( sd(.x)/sqrt(n()))),
+                   .names = "{.fn}_{.col}"))
+
+sample_facets <- subset(facet_data, culture != "BLANK") |>
+  dplyr::mutate(facet1 = N_level)
+
+#Make sure blank data has data in every panel when faceting by media concentration
+all_blank_facets <- merge(blank_facets, data.frame(unique(sample_facets[c("facet1")])))
+
+chlA_plot_N <- ggplot(data = filter(sample_facets,culture != "LEP"), aes(x = read_timeDays, y = log10(chlA), color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = all_blank_facets, 
+              aes(x = read_day, y = avg_log10_chlA), color = "gray") +
+   geom_errorbar(inherit.aes = F, data = all_blank_facets, 
+               aes(x= read_day, ymin = avg_log10_chlA - 2 * se_log10_chlA,
+                   ymax = avg_log10_chlA + 2 * se_log10_chlA), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("CS" = "chartreuse2",
+                                 "SA" = "darkgoldenrod2",
+                                "Myco" =  "firebrick3",
+                                "MM" = "cyan3",
+                                "BLANK" = "gray"),
+                      labels = c("CS" = "C. sorokiniana", 
+                                 "SA" = "S. acuminatus",
+                                 "Myco" = "Mychonastes sp.",
+                                 "MM" = "M. minutum",
+                                "BLANK" = "Media Control")
+                      ) +
+   coord_cartesian(ylim = c(-.10, 4)) +
+   ylab("Log 10, Chlorophyll-A Fluorescence") +
+   xlab("Time (days)") +
+   facet_wrap(~factor(facet1, 
+                       levels = c("0 μg/L N","40 μg/L N","87 μg/L N","150 μg/L N",
+                                   "300 μg/L N","1000 μg/L N", "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )), nrow = 3) +
+  theme_pubclean(base_size = 12) +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave(plot = chlA_plot_N, filename = './figures/chlA_N_052223.png')
+
+PC_plot_N <- ggplot(data = filter(sample_facets,culture == "LEP"), aes(x = read_timeDays, y = log10(PC), color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = all_blank_facets, 
+              aes(x = read_day, y = avg_log10_PC), color = "gray") +
+   geom_errorbar(inherit.aes = F, data = all_blank_facets, 
+               aes(x= read_day, ymin = avg_log10_PC - 2 * se_log10_PC,
+                   ymax = avg_log10_PC + 2 * se_log10_PC), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("CS" = "chartreuse2",
+                                 "SA" = "darkgoldenrod2",
+                                "Myco" =  "firebrick3",
+                                "MM" = "cyan3",
+                                "LEP" = "purple",
+                                "BLANK" = "gray"),
+                      labels = c("CS" = "C. sorokiniana", 
+                                 "SA" = "S. acuminatus",
+                                 "Myco" = "Mychonastes sp.",
+                                 "MM" = "M. minutum", 
+                                 "LEP" = "Pseudanabaena",
+                                "BLANK" = "Media Control")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   facet_wrap(~factor(facet1, 
+                       levels = c("0 μg/L N","40 μg/L N","87 μg/L N","150 μg/L N",
+                                   "300 μg/L N","1000 μg/L N", "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )), nrow = 3) +
+  theme_pubclean(base_size = 12) +
+  theme(strip.text = element_text(size = 12),
+        legend.position = "bottom"
+        )
+ggsave(plot = PC_plot_N, filename =  './figures/PC_N_052223.png')
+
+
+```

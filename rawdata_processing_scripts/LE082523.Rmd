@@ -1,0 +1,154 @@
+
+```{r warning=FALSE}
+
+#Make a list of the paths of files so that R can import with read_csv
+file_list <- list.files(path = "./raw_data/082523",
+                        full.names = TRUE, ignore.case = TRUE, pattern = "day_.*.csv$")
+file_list_day11 <- list.files(path = "./raw_data/082523",
+                        full.names = TRUE, ignore.case = TRUE, pattern = "day_11_chla.*.csv$")
+
+#Import plate data with annotations
+plate_data <-
+  file_list |>
+  map_df(~read_data(., skip = 1)) |>
+  group_by(`Well ID`, Plate) |>
+  dplyr::mutate(begin = min(read_time),
+         read_interval = begin %--% read_time,
+         read_timeDays = as.numeric(as.duration((read_interval)/ddays(1)))) |>
+  ungroup()|>
+ dplyr::select(-c(read_interval, Name, begin))
+
+write.csv(plate_data,"./raw_data/raw_summary_files/raw_data_summary_082523.csv")
+
+day_11_chla <-
+  file_list_day11 |> map_df(~read_data(., skip = 1)) |>
+  mutate(read_day = 11) |>
+  dplyr::select(Well, Plate, read_day, chlA)
+
+full_day_11 <- plate_data |>
+  filter(read_day == 11) |>
+  inner_join(day_11_chla)
+
+#Import plate map data
+N_map <- read_csv("./platemaps/platemap_N_082523.csv")
+P_map <- read_csv("./platemaps/platemap_P_082523.csv")
+map_data <- rbind(N_map, P_map) |>
+  rename('culture' = Culture)
+
+#Some media control data lost in this step due to plate reader error. Not missing any sample data.
+#full_day_11 <- inner_join(full_day_11, map_data)
+
+mapped_data <- inner_join(plate_data, map_data) |>
+  group_by(read_time, Plate) |>
+  mutate(log_chlA_bc = log10(chlA) - log10(mean(chlA[culture == "BLANK"])),
+         log_PC_bc = log10(PC) - log10(mean(PC[culture == "BLANK"])),
+         blank_chlA = chlA - mean(chlA[culture == "BLANK"]),
+         blank_PC = PC - mean(PC[culture == "BLANK"])) |>
+  ungroup() |>
+  unite(Plate, Well, sep = "_", col = p_well, remove = FALSE) |>
+  filter(!is.na(read_day))
+
+PC_data <- mapped_data |>
+  dplyr::select(-c(chlA, blank_chlA, log_chlA_bc)) |>
+  filter(culture != "10.1") #Culture was actually contaminated with a green algae
+
+write.csv(file = "./mapped_data/PC_082523.csv", x = PC_data)
+
+P_data <- filter(mapped_data, Treatment != "N_limited")
+
+
+N_data <- filter(mapped_data, Treatment != 'P_limited')
+
+
+```
+
+```{r plotting growth curves}
+
+facet_data <- mapped_data |>
+  dplyr::mutate(P_level = factor(paste(P_ug_L, "μg/L P")),
+         N_level = factor(paste(N_ug_L, "μg/L N")),
+         log10_chlA = log10(chlA),
+         log10_PC = log10(PC))
+
+blank_facets <- subset(facet_data, culture == "BLANK") |>
+  group_by(read_day, Plate) %>%
+  dplyr::summarise(across(c(log10_chlA, log10_PC),
+                   list(avg = mean, sd = sd, se = ~( sd(.x)/sqrt(n()))),
+                   .names = "{.fn}_{.col}"))
+
+sample_facets <- subset(facet_data, culture != "BLANK") |>
+  dplyr::mutate(facet1 = P_level,
+         facet2 = N_level)
+
+
+#Make sure blank data has data in every panel when faceting by media P_ug_Lentration
+all_blank_facets <- merge(blank_facets, data.frame(unique(sample_facets[c("facet1","facet2")])))
+
+#Phycocyanin plot
+PC_plot_P <- ggplot(data = filter(sample_facets, Treatment == "P_limited"), aes(x = read_timeDays, y = log10_PC, color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = filter(all_blank_facets),
+              aes(x = read_day, y = avg_log10_PC), color = "gray") +
+   geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+               aes(x= read_day, ymin = avg_log10_PC - 2 * se_log10_PC,
+                   ymax = avg_log10_PC + 2 * se_log10_PC), width = 0.5, color = "gray") +
+  scale_color_manual(values = c("17-10" = "chartreuse2",
+                                 "55.1" = "darkgoldenrod2",
+                                "197.1" =  "firebrick3",
+                                "10.1" = "cyan2",
+                                "BLANK" = "gray"),
+                      labels = c("17-10" = "LE17-10", 
+                                 "55.1" = "LE19-55.1",
+                                 "197.1" = "LE19-197.1",
+                                 "10.1" = "LE19-10.1",
+                                "BLANK" = "Media Control")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   coord_cartesian(ylim = c(-.10, 3.5)) +
+   facet_wrap(~factor(facet1, 
+                       levels = c("1 μg/L P","5 μg/L P","10 μg/L P","20 μg/L P",
+                                  "50 μg/L P","100 μg/L P","200 μg/L P",
+                                  "300 μg/L P","1509 μg/L P")), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave(filename = './figures/PC_P_082523.png',plot = PC_plot_P)
+
+#Phycocyanin plot
+PC_plot_N <- ggplot(data = filter(sample_facets, Treatment == "N_limited"), aes(x = read_timeDays, y = log10_PC, color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = filter(all_blank_facets),
+              aes(x = read_day, y = avg_log10_PC), color = "gray") +
+   geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+               aes(x= read_day, ymin = avg_log10_PC - 2 * se_log10_PC,
+                   ymax = avg_log10_PC + 2 * se_log10_PC), width = 0.5, color = "gray") +
+    scale_color_manual(values = c("17-10" = "chartreuse2",
+                                 "55.1" = "darkgoldenrod2",
+                                "197.1" =  "firebrick3",
+                                "10.1" = "cyan2",
+                                "BLANK" = "gray"),
+                      labels = c("17-10" = "LE17-10", 
+                                 "55.1" = "LE19-55.1",
+                                 "197.1" = "LE19-197.1",
+                                 "10.1" = "LE19-10.1",
+                                "BLANK" = "Media Control")
+                      )  +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   coord_cartesian(ylim = c(-.10, 3.5)) +
+   facet_wrap(~factor(facet2, 
+                       levels = c("0 μg/L N","40 μg/L N","87 μg/L N",
+                                  "150 μg/L N","300 μg/L N","1000 μg/L N",
+                                  "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave(filename = './figures/PC_N_082523.png',plot = PC_plot_N)
+
+```

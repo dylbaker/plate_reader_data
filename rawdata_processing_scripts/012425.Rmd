@@ -1,0 +1,176 @@
+```{r Data import}
+
+#Make a list of the paths of files so that R can import with read_csv
+file_list <- list.files(path = "./raw_data/012425",
+                        full.names = TRUE, ignore.case = TRUE, pattern = "day_(\\d|\\d\\d).csv$")
+#Import raw data from csv
+plate_data <-
+  file_list |>
+  map_df(~read_data(., skip = 1)) |>
+  group_by(`Well ID`, Plate) |>
+  dplyr::mutate(
+    begin = min(read_time),
+         read_interval = begin %--% read_time,
+         read_timeDays = as.numeric(as.duration((read_interval)/ddays(1)))) |>
+  ungroup()|>
+ dplyr::select(-c(read_interval, Name, begin))
+
+#Remove duplicate wells from robot instructions
+map <- read_csv("./platemaps/platemap_012425.csv") |>
+  # replace NA with "BLANK" for culture
+  mutate(actual_culture = case_when(is.na(starvation) ~ "BLANK",
+                                    T ~ culture)) |>
+  mutate(starvation = case_when(starvation == "N_starve" ~ "N_limited",
+                                starvation == "P_starve" ~ "P_limited")) |>
+  # plus 1 to plate number
+  mutate(plate_number = plate_number) |>
+  select(-c(culture, transfer_volume, media_volume, note, media_source, source_tube)) |>
+  rename("culture" = actual_culture)
+
+mapped_data <- inner_join(plate_data, map, by = c("Plate" = "plate_number", 
+                                                  "Well"="dest_well")) |>
+  group_by(read_time,Plate) |>
+  mutate(log_chlA_bc = log10(chlA) - log10(mean(chlA[culture == "BLANK"])),
+         log_PC_bc = log10(PC) - log10(mean(PC[culture == "BLANK"])),
+         blank_chlA = chlA - mean(chlA[culture == "BLANK"]),
+         blank_PC = PC - mean(PC[culture == "BLANK"])) |>
+  ungroup() |>
+  unite(Plate, Well, sep = "_", col = p_well, remove = FALSE) |>
+  filter(read_day != 10)
+
+PC_data <- mapped_data |>
+  select(-c(chlA, blank_chlA, log_chlA_bc))
+
+write.csv(file = "./mapped_data/PC_012425.csv", x = PC_data)
+
+# counts <- mapped_data |>
+#   distinct(culture, media_code, Well,flag) |>
+#   group_by(culture, media_code,flag) |>
+#   summarize(count = n())
+
+N_data <- mapped_data |>
+  filter(treatment == "N_limited" | media_code == "baseline") |>
+  mutate(N_level = factor(paste(N_ug_L, "μg/L N")))
+
+P_data <- mapped_data |>
+  filter(treatment == "P_limited" | media_code == "baseline") |>
+  mutate(P_level = factor(paste(P_ug_L, "μg/L P")))
+
+#Keep uncontaminated blank wells
+blanks <- filter(mapped_data, culture == "BLANK") |>
+  pivot_longer(cols = c("log_chlA_bc","log_PC_bc"),
+               names_to = "fluor",
+               values_to = "value")
+
+#Blank Plots
+blank_plots <- ggplot(data = blanks, aes(x = read_timeDays, y = value, color = fluor)) +
+   geom_point(size = 2) +
+   geom_line(aes(group = p_well)) +
+   scale_x_continuous(breaks = c(0,4,8,12,16)) +
+   scale_color_manual("Pigment", 
+                      values = c("log_chlA_bc" = "chartreuse3",
+                                 "log_PC_bc" = "cyan3"),
+                      labels = c("log_chlA_bc" = "Chlorophyll-A",
+                                 "log_PC_bc" = "Phycocyanin")) +  
+   labs(x = "Time (days)", color = "") +
+   facet_wrap(~fluor, labeller = as_labeller(c("log_chlA_bc" = "Chlorophyll-A",
+                                 "log_PC_bc" = "Phycocyanin"))) +
+   theme_pubclean(base_size = 10) +
+   theme(legend.position = "bottom",
+         strip.text.x.top = ggtext::element_textbox(),
+         strip.text.y.right = ggtext::element_textbox(orientation = 'right-rotated'),
+         panel.border = element_rect(fill = NA, colour = "black", 
+            linewidth = 0.7),
+         strip.background = element_rect(fill = 'grey90', colour = "black", 
+            linewidth = 0.7),
+        axis.line = element_blank()) +
+  guides(color = guide_legend(nrow = 2)) 
+
+blank_plots
+```
+
+```{r Plot fluorescence data}
+facet_data <- mapped_data |>
+  mutate(P_level = factor(paste(P_ug_L, "μg/L P")),
+         N_level = factor(paste(N_ug_L, "μg/L N")))
+
+blank_facets <- subset(facet_data, culture == "BLANK") |>
+  group_by(read_day, Plate) %>%
+  dplyr::summarise(across(c(log_chlA_bc, log_PC_bc),
+                   list(avg = mean, sd = sd, se = ~( sd(.x)/sqrt(n()))),
+                   .names = "{.fn}_{.col}"))
+
+sample_facets <- subset(facet_data, culture != "BLANK") |>
+  dplyr::mutate(facet1 = P_level,
+         facet2 = N_level) |>
+  arrange(read_timeDays) |>
+  group_by(p_well)
+
+
+#Make sure blank data has data in every panel when faceting by media P_ug_L
+all_blank_facets <- merge(blank_facets, data.frame(unique(sample_facets[c("facet1","facet2")])))
+
+#Phycocyanin plot P
+PC_plot_P <- ggplot(data = filter(sample_facets, treatment == "P_limited"), aes(x = read_timeDays, y = log10(PC), color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
+              aes(x = read_day, y = avg_log_PC_bc), color = "gray") +
+   geom_errorbar(inherit.aes = F, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
+               aes(x= read_day, ymin = avg_log_PC_bc - 2 * se_log_PC_bc,
+                   ymax = avg_log_PC_bc + 2 * se_log_PC_bc), width = 0.5, color = "gray") +
+  coord_cartesian(ylim = c(-0.1, 3.5)) +
+  scale_color_manual(values = c("19_98" = "tan3",
+                                 "18_13" = "cadetblue",
+                                "19_4" =  "wheat2",
+                                "BLANK" = "gray"),
+                      labels = c("19_98" = "LE19-98",
+                                 "18_13" = "LE18-13",
+                                "19_4" =  "LE19-4",
+                                "BLANK" = "Media Control")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   #coord_cartesian(ylim = c(-.10, 3.5)) +
+   facet_wrap(~factor(facet1, 
+                       levels = c("1 μg/L P","5 μg/L P","10 μg/L P","20 μg/L P",
+                                  "50 μg/L P","100 μg/L P","200 μg/L P",
+                                  "500 μg/L P","1509 μg/L P")), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave(plot = PC_plot_P, filename = "./figures/PC_P_012425.png")
+#Phycocyanin plot N
+PC_plot_N <- ggplot(data = filter(sample_facets, treatment == "N_limited"), aes(x = read_timeDays, y = log10(PC), color = culture)) +
+   geom_point(size = 2, shape = 21) +
+   geom_line(aes(group = p_well)) +
+   geom_point(inherit.aes = F, data = filter(all_blank_facets),
+              aes(x = read_day, y = avg_log_PC_bc), color = "gray") +
+   geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
+               aes(x= read_day, ymin = avg_log_PC_bc - 2 * se_log_PC_bc,
+                   ymax = avg_log_PC_bc + 2 * se_log_PC_bc), width = 0.5, color = "gray") +
+  coord_cartesian(ylim = c(-0.1, 3.5)) + 
+  scale_color_manual(values = c("19_98" = "tan3",
+                                 "18_13" = "cadetblue",
+                                "19_4" =  "wheat2",
+                                "BLANK" = "gray"),
+                      labels = c("19_98" = "LE19-98.1",
+                                 "18_13" = "LE18-13.4",
+                                "19_4" =  "LE19-4.1",
+                                "BLANK" = "Media Control")
+                      ) +
+   ylab("Log 10, Phycocyanin Fluorescence") +
+   xlab("Time (days)") +
+   # coord_cartesian(ylim = c(-.10, 3.5),
+   #                 xlim = c(0, 17)) +
+   facet_wrap(~factor(facet2, 
+                       levels = c("8 μg/L N","40 μg/L N","87 μg/L N",
+                                  "150 μg/L N","300 μg/L N","1000 μg/L N",
+                                  "3000 μg/L N","14150 μg/L N", "30500 μg/L N"
+                                  )), nrow = 3) +
+  theme_pubclean() +
+  theme(strip.text = element_text( size = 12),
+        legend.position = "bottom"
+        )
+ggsave(plot = PC_plot_N, filename = "./figures/PC_N_012425.png")

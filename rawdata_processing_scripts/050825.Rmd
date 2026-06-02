@@ -1,47 +1,12 @@
-```{r packages and functions}
-#List of packages used generally
-library(tidyverse)
-library(ggpubr)
-
-
-read_data <- function(file_list, skip = NULL) {
-  skip <- ifelse(is.null(skip), 0, skip)
-  read_csv(file_list,
-           lazy = T,
-          progress = T,
-           skip = skip,
-           col_types = cols(`Mean RFU [chlA:465,680]` = col_double(),
-                            `Mean RFU [chlA:465,685]` = col_double(),
-                            `Mean RFU [PC:630,660]` = col_double(),
-                            )) |>
-    dplyr::rename_with(~ case_when(. == 'Reading Date/Time' ~ 'read_time',
-                                   . == 'Mean RFU [chlA:465,680]' ~ 'chlA',
-                                   . == 'Mean RFU [chlA:465,685]' ~ 'chlA',
-                                   . == 'Mean RFU [PC:630,660]' ~ 'PC',
-                                   T ~ .)) |>
-    #Extract plate information and species from each file to aid in isolate mapping.
-    mutate(filename = file_list,
-           read_day = as.numeric(str_extract(str_extract(file_list, 
-                                                         pattern = "(\\d\\d|\\d).csv"), 
-                                             pattern = "(\\d\\d|\\d)")),
-           Plate = as.numeric(str_extract(str_extract(file_list, 
-                                                      pattern = "plate_\\d\\d|plate_\\d"),
-                                          pattern = "\\d\\d|\\d")),
-           read_time = mdy_hm(read_time))
-}
-
-```
-
-
 ```{r Data import}
 #Make a list of the paths of files so that R can import with read_csv
-file_list <- list.files(path = "./raw_data/031825",
+file_list <- list.files(path = "./raw_data/050825",
                         full.names = TRUE, ignore.case = TRUE, pattern = "day_(\\d|\\d\\d).csv$")
 #Import raw data from csv
 plate_data <-
   file_list |>
   map_df(~read_data(., skip = 1)) |>
-  group_by(`Well ID`, Plate) |>
+  group_by(Well, Plate) |>
   dplyr::mutate(
     begin = min(read_time),
          read_interval = begin %--% read_time,
@@ -50,11 +15,11 @@ plate_data <-
  dplyr::select(-c(read_interval, Name, begin))
 
 #Remove duplicate wells from robot instructions
-map <- read_csv("platemaps/platemap_031825.csv") |>
+map <- read_csv("./platemaps/platemap_050825.csv") |>
   mutate(starvation = case_when(starvation == "N_starve" ~ "N_limited",
                                 starvation == "P_starve" ~ "P_limited",
                                 T ~ "control")) |>
-  select(-c(transfer_volume, media_volume, note, media_source, source_tube))
+  dplyr::select(-c(transfer_volume, media_volume, note, media_source, source_tube))
 
 mapped_data <- inner_join(plate_data, map, by = c('Plate' = 'plate_number', 'Well' = 'dest_well')) |>
   group_by(read_time, Plate) |>
@@ -67,15 +32,79 @@ mapped_data <- inner_join(plate_data, map, by = c('Plate' = 'plate_number', 'Wel
 
 PC_data <- mapped_data |>
   select(-c(chlA, blank_chlA, log_chlA_bc)) |>
-  filter(culture %in% c("LE19-41.2","LE19-114.1"))
+  filter(culture %in% c("LE19-197.1","LE19-55.1", "LE17-10"))
 
-write.csv(file = "./mapped_data/PC_031825.csv", x = PC_data)
+write.csv(file = "./mapped_data/PC_050825.csv", x = PC_data)
 
 chl_data <- mapped_data |>
   select(-c(PC, blank_PC, log_PC_bc)) |>
-  filter(! culture %in% c("LE19-41.2","LE19-114.1","BLANK"))
+  filter(culture == "SA")
 
-write.csv(file = "./mapped_data/chl_031825.csv", x = chl_data)
+write.csv(file = "./mapped_data/chl_050825.csv", x = chl_data)
+
+
+P_0 <- filter(mapped_data, starvation != 'N_limited', P_ug_L == 0) |>
+  group_by(read_day,culture) |>
+  summarise(PC_0 = mean(PC),
+            chlA_0 = mean(chlA))
+
+P_data <- filter(mapped_data, starvation != "N_limited") |>
+  inner_join(P_0) |>
+  group_by(read_day,culture) |>
+  mutate(PC_z = PC-PC_0,
+         #PC_z = exp(log(PC - PC_0 + exp(1))),
+         chlA_z = exp(log(chlA - chlA_0 + exp(1))))
+
+write_csv(P_data, './mapped_data/050825_P.csv')
+
+N_0 <- filter(mapped_data, starvation != 'P_limited', N_ug_L == 0) |>
+  group_by(read_day,culture) |>
+  summarise(PC_0 = mean(PC),
+            chlA_0 = mean(chlA))
+  
+N_data <- filter(mapped_data, starvation != 'P_limited') |>
+  inner_join(N_0) |>
+  group_by(read_day,culture) |>
+  mutate(PC_z = exp(log(PC - PC_0 + exp(1))),
+         chlA_z = exp(log(chlA - chlA_0 + exp(1))))
+
+write_csv(N_data, './mapped_data/050825_N.csv')
+
+full_data <- bind_rows(N_data,P_data)
+
+#Keep uncontaminated blank wells
+blanks <- filter(mapped_data, culture == "BLANK") |>
+  pivot_longer(cols = c("log_chlA_bc","log_PC_bc"),
+               names_to = "fluor",
+               values_to = "value") 
+
+
+#Blank Plots
+blank_plots <- ggplot(data = blanks, aes(x = read_timeDays, y = value, color = fluor)) +
+   geom_point(size = 2) +
+   geom_line(aes(group = p_well)) +
+   geom_smooth(colour = "black") +
+   scale_x_continuous(breaks = c(0,4,8,12,16)) +
+   scale_color_manual("Pigment", 
+                      values = c("log_chlA_bc" = "chartreuse3",
+                                 "log_PC_bc" = "cyan3"),
+                      labels = c("log_chlA_bc" = "Chlorophyll-A",
+                                 "log_PC_bc" = "Phycocyanin")) +  
+   labs(x = "Time (days)", color = "") +
+   facet_wrap(~fluor, labeller = as_labeller(c("log_chlA_bc" = "Chlorophyll-A",
+                                 "log_PC_bc" = "Phycocyanin"))) +
+   theme_pubclean(base_size = 10) +
+   theme(legend.position = "bottom",
+         strip.text.x.top = ggtext::element_textbox(),
+         strip.text.y.right = ggtext::element_textbox(orientation = 'right-rotated'),
+         panel.border = element_rect(fill = NA, colour = "black", 
+            linewidth = 0.7),
+         strip.background = element_rect(fill = 'grey90', colour = "black", 
+            linewidth = 0.7),
+        axis.line = element_blank()) +
+  guides(color = guide_legend(nrow = 2)) 
+
+blank_plots
 ```
 
 ```{r Plot fluorescence data}
@@ -107,7 +136,7 @@ all_blank_facets <- merge(blank_facets,
 #Phycocyanin plot P
 PC_plot_P <- ggplot(data = filter(sample_facets, 
                                   starvation == "P_limited",
-                                  culture %in% c("LE19-114.1","LE19-41.2")), aes(x = read_timeDays, y = log_PC_bc, color = culture)) +
+                                  culture %in% c("LE19-197.1","LE19-55.1", "LE17-10")), aes(x = read_timeDays, y = log_PC_bc, color = culture)) +
    geom_point(size = 2, shape = 21) +
    geom_line(aes(group = p_well)) +
    geom_point(inherit.aes = F,shape = 21, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
@@ -115,14 +144,11 @@ PC_plot_P <- ggplot(data = filter(sample_facets,
    # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets, facet2 == "14150 μg/L N"),
    #             aes(x= read_day, ymin = avg_log_PC_bc - 2 * se_log_PC_bc,
    #                 ymax = avg_log_PC_bc + 2 * se_log_PC_bc), width = 0.5, color = "gray") +
-  scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
-                                 "LE19-41.2" = "goldenrod1",
-                                "CM" =  "#BEBADA",
-                                "SC" = "#FB8072",
+  scale_color_manual(values = c("LE19-197.1" = "#8DD3C7",
+                                 "LE19-55.1" = "goldenrod1",
+                                "LE17-10" =  "#BEBADA",
                                 "BLANK" = "gray"),
-                      labels = c("BLANK" = "Media Control",
-                                 "CM" = "C. microporum",
-                                 "SC" = "S. capricornutum")
+                      labels = c("BLANK" = "Media Control")
                       ) +
    ylab("Log 10, Phycocyanin Fluorescence") +
    xlab("Time (days)") +
@@ -137,11 +163,11 @@ PC_plot_P <- ggplot(data = filter(sample_facets,
   theme(strip.text = element_text( size = 12),
         legend.position = "bottom"
         )
-ggsave("./figures/P_PC_031825.png", PC_plot_P, width = 200, height = 180, units = 'mm', dpi = 450)
+ggsave(filename = "./figures/P_PC_050825.png",plot =  PC_plot_P)
 
 #Phycocyanin plot N
 PC_plot_N <- ggplot(data = filter(sample_facets, 
-                                  culture %in% c("LE19-114.1","LE19-41.2"),
+                                  culture %in% c("LE19-197.1","LE19-55.1", "LE17-10"),
                                   starvation == "N_limited"), aes(x = read_timeDays, y = log_PC_bc, color = culture)) +
    geom_point(size = 2, shape = 21) +
    geom_line(aes(group = p_well)) +
@@ -150,14 +176,11 @@ PC_plot_N <- ggplot(data = filter(sample_facets,
    # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
    #             aes(x= read_day, ymin = avg_log_PC_bc - 2 * se_log_PC_bc,
    #                 ymax = avg_log_PC_bc + 2 * se_log_PC_bc), width = 0.5, color = "gray") +
-   scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
-                                 "LE19-41.2" = "goldenrod1",
-                                "CM" =  "#BEBADA",
-                                "SC" = "#FB8072",
+   scale_color_manual(values = c("LE19-197.1" = "#8DD3C7",
+                                 "LE19-55.1" = "goldenrod1",
+                                "LE17-10" =  "#BEBADA",
                                 "BLANK" = "gray"),
-                      labels = c("BLANK" = "Media Control",
-                                 "CM" = "C. microporum",
-                                 "SC" = "S. capricornutum")
+                      labels = c("BLANK" = "Media Control")
                       ) +
    ylab("Log 10, Phycocyanin Fluorescence") +
    xlab("Time (days)") +
@@ -173,11 +196,11 @@ PC_plot_N <- ggplot(data = filter(sample_facets,
   theme(strip.text = element_text( size = 12),
         legend.position = "bottom"
         )
-ggsave("./figures/N_PC_031825.png", PC_plot_N, width = 200, height = 180, units = 'mm', dpi = 450)
+ggsave(filename = "./figures/N_PC_050825.png",plot =  PC_plot_N)
 
 #Chlorophyll plot P
 chl_plot_P <- ggplot(data = filter(sample_facets, 
-                                   culture %in% c("CM","SC"),
+                                   culture %in% c("SA"),
                                    starvation == "P_limited"), aes(x = read_timeDays, y = log_chlA_bc, color = culture)) +
    geom_point(size = 2, shape = 21) +
    geom_line(aes(group = p_well)) +
@@ -186,14 +209,10 @@ chl_plot_P <- ggplot(data = filter(sample_facets,
    # geom_errorbar(inherit.aes = F, data = filter(all_blank_facets),
    #             aes(x= read_day, ymin = avg_log_chlA_bc - 2 * se_log_chlA_bc,
    #                 ymax = avg_log_chlA_bc + 2 * se_log_chlA_bc), width = 0.5, color = "gray") +
-  scale_color_manual(values = c("LE19-114.1" = "#8DD3C7",
-                                 "LE19-41.2" = "goldenrod1",
-                                "CM" =  "#BEBADA",
-                                "SC" = "#FB8072",
+  scale_color_manual(values = c("SA" = "#FB8072",
                                 "BLANK" = "gray"),
                       labels = c("BLANK" = "Media Control",
-                                 "CM" = "C. microporum",
-                                 "SC" = "S. capricornutum")
+                                 "SA" = "S. acuminatus")
                       ) +
    ylab("Log 10, Chlorophyll-A Fluorescence") +
    xlab("Time (days)") +
@@ -207,11 +226,11 @@ chl_plot_P <- ggplot(data = filter(sample_facets,
   theme(strip.text = element_text( size = 12),
         legend.position = "bottom"
         )
-ggsave("./figures/P_chlA_031825.png", chl_plot_P, width = 200, height = 180, units = 'mm', dpi = 450)
+ggsave(filename = "./figures/P_chlA_050825.png",plot =  chl_plot_P)
 
 #Chlorophyll plot N
 chl_plot_N <- ggplot(data = filter(sample_facets, 
-                                   culture %in% c("CM","SC"),
+                                   culture %in% c("SA"),
                                    starvation == "N_limited"), aes(x = read_timeDays, y = log_chlA_bc, color = culture)) +
    geom_point(size = 2, shape = 21) +
    geom_line(aes(group = p_well)) +
@@ -243,7 +262,7 @@ chl_plot_N <- ggplot(data = filter(sample_facets,
   theme(strip.text = element_text( size = 12),
         legend.position = "bottom"
         )
-ggsave("./figures/N_chlA_031825.png", chl_plot_N, width = 200, height = 180, units = 'mm', dpi = 450)
+ggsave(filename = "./figures/N_chlA_050825.png", plot = chl_plot_N)
 
 ```
 
