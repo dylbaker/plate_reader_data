@@ -17,6 +17,8 @@ plate_data <-
   ungroup()|>
  dplyr::select(-c(read_interval, Name, begin))
 
+write.csv(plate_data,"./raw_data/raw_summary_files/raw_data_summary_061923.csv")
+
 #Import plate map data
 N_map <- read_csv("./platemaps/platemap_P_061923.csv")
 P_map <- read_csv("./platemaps/platemap_N_061923.csv")

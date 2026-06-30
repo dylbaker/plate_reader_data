@@ -15,6 +15,8 @@ plate_data <-
   ungroup()|>
  dplyr::select(-c(read_interval, Name, begin))
 
+write.csv(plate_data,"./raw_data/raw_summary_files/raw_data_summary_012425.csv")
+
 #Remove duplicate wells from robot instructions
 map <- read_csv("./platemaps/platemap_012425.csv") |>
   # replace NA with "BLANK" for culture

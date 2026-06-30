@@ -14,6 +14,8 @@ plate_data <-
   ungroup()|>
  dplyr::select(-c(read_interval, Name, begin))
 
+write.csv(plate_data,"./raw_data/raw_summary_files/raw_data_summary_010925.csv")
+
 #Remove duplicate wells from robot instructions
 map <- read_csv("./platemaps/platemap_010925.csv") |>
   mutate(starvation = case_when(starvation == "N_Starve" ~ "N_limited",
