@@ -74,7 +74,7 @@
 [WARNING] ./rawdata_processing_scripts/010925.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/010925.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/010925.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/010925.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/010925.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/010925.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/010925.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, treatment, dest_well, source_tube
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -164,7 +164,7 @@
 [WARNING] ./rawdata_processing_scripts/011425.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/011425.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/011425.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/011425.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/011425.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/011425.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/011425.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, treatment, dest_well, source_tube
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -256,7 +256,7 @@
 [WARNING] ./rawdata_processing_scripts/012025.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/012025.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/012025.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/012025.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/012025.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/012025.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/012025.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, treatment, dest_well, source_tube
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -334,7 +334,7 @@
 [WARNING] ./rawdata_processing_scripts/012325.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/012325.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/012325.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/012325.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/012325.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/012325.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/012325.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, treatment, dest_well, source_tube
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -420,7 +420,7 @@
 [WARNING] ./rawdata_processing_scripts/012425.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/012425.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/012425.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/012425.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/012425.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/012425.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/012425.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, treatment, dest_well, source_tube
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -510,7 +510,7 @@
 [WARNING] ./rawdata_processing_scripts/020725.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/020725.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/020725.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/020725.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/020725.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/020725.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/020725.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, treatment, dest_well, source_tube
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -603,7 +603,7 @@
 [WARNING] ./rawdata_processing_scripts/021925.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/021925.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/021925.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/021925.Rmd - [1mRows: [22m[34m240[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/021925.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/021925.Rmd - [1mRows: [22m[34m240[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/021925.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, reservoir, source_tube, dest_well
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -704,7 +704,7 @@
 [WARNING] ./rawdata_processing_scripts/031825.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/031825.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/031825.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/031825.Rmd - [1mRows: [22m[34m240[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/031825.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/031825.Rmd - [1mRows: [22m[34m240[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/031825.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (8): culture, media_code, starvation, media_source, reservoir, source_tube, dest_well, note
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number[MESSAGE] ./rawdata_processing_scripts/031825.Rmd - 
@@ -799,7 +799,7 @@
 [WARNING] ./rawdata_processing_scripts/050825.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/050825.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/050825.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/050825.Rmd - [1mRows: [22m[34m240[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/050825.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/050825.Rmd - [1mRows: [22m[34m240[39m [1mColumns: [22m[34m13[39m[MESSAGE] ./rawdata_processing_scripts/050825.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (7): culture, media_code, starvation, media_source, reservoir, source_tube, dest_well
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -954,7 +954,7 @@ Caused by warning in `log()`:
 [WARNING] ./rawdata_processing_scripts/110724.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/110724.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
 [WARNING] ./rawdata_processing_scripts/110724.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680] 
-[MESSAGE] ./rawdata_processing_scripts/110724.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m14[39m[MESSAGE] ./rawdata_processing_scripts/110724.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/110724.Rmd - [1mRows: [22m[34m192[39m [1mColumns: [22m[34m14[39m[MESSAGE] ./rawdata_processing_scripts/110724.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (8): culture, media_code, media_source, treatment, dest_well, source_tube, starvation, actual_culture
 [32mdbl[39m (5): N_ug_L, P_ug_L, transfer_volume, media_volume, plate_number
@@ -1154,7 +1154,7 @@ Caused by warning in `log()`:
 [WARNING] ./rawdata_processing_scripts/eukAlgN_052223.Rmd - [38;5;232mOne or more parsing issues, call `problems()` on your data frame for details, e.g.:
   dat <- vroom(...)
   problems(dat)[39m 
-[MESSAGE] ./rawdata_processing_scripts/eukAlgN_052223.Rmd - [1mRows: [22m[34m144[39m [1mColumns: [22m[34m7[39m[MESSAGE] ./rawdata_processing_scripts/eukAlgN_052223.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/eukAlgN_052223.Rmd - [1mRows: [22m[34m144[39m [1mColumns: [22m[34m7[39m[MESSAGE] ./rawdata_processing_scripts/eukAlgN_052223.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (4): Replicate, Culture, Well, Treatment
 [32mdbl[39m (3): N_ug_L, P_ug_L, Plate[MESSAGE] ./rawdata_processing_scripts/eukAlgN_052223.Rmd - 
@@ -1273,7 +1273,7 @@ Caused by warning in `log()`:
 [WARNING] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,685] 
 [WARNING] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,685] 
 [WARNING] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,685] 
-[MESSAGE] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - [1mRows: [22m[34m171[39m [1mColumns: [22m[34m5[39m[MESSAGE] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - [1mRows: [22m[34m171[39m [1mColumns: [22m[34m5[39m[MESSAGE] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (3): Replicate, Culture, Well
 [32mdbl[39m (2): P_ug_L, Plate[MESSAGE] ./rawdata_processing_scripts/eukAlgP_052223.Rmd - 
@@ -1485,12 +1485,12 @@ Caused by warning in `log()`:
 [WARNING] ./rawdata_processing_scripts/LE061923.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,685] 
 [WARNING] ./rawdata_processing_scripts/LE061923.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,685] 
 [WARNING] ./rawdata_processing_scripts/LE061923.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,685] 
-[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m7[39m[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m7[39m[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (3): Culture, Well, Treatment
 [32mdbl[39m (4): Replicate, N_ug_L, P_ug_L, Plate[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - 
 [36mℹ[39m Use `spec()` to retrieve the full column specification for this data.
-[36mℹ[39m Specify the column types or set `show_col_types = FALSE` to quiet this message.[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m7[39m[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[36mℹ[39m Specify the column types or set `show_col_types = FALSE` to quiet this message.[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m7[39m[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (3): Culture, Well, Treatment
 [32mdbl[39m (4): Replicate, N_ug_L, P_ug_L, Plate[MESSAGE] ./rawdata_processing_scripts/LE061923.Rmd - 
@@ -1715,12 +1715,12 @@ Caused by warning in `log()`:
 [WARNING] ./rawdata_processing_scripts/LE082523.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680], Mean RFU [PC:630,660] 
 [WARNING] ./rawdata_processing_scripts/LE082523.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680], Mean RFU [PC:630,660] 
 [WARNING] ./rawdata_processing_scripts/LE082523.Rmd - The following named parsers don't match the column names: Mean RFU [chlA:465,680], Mean RFU [PC:630,660] 
-[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [38;5;232mJoining with `by = join_by(Well, read_day, Plate, chlA)`[39m[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m6[39m[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [38;5;232mJoining with `by = join_by(Well, read_day, Plate, chlA)`[39m[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m6[39m[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (3): Well, Culture, Treatment
 [32mdbl[39m (3): N_ug_L, P_ug_L, Plate[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - 
 [36mℹ[39m Use `spec()` to retrieve the full column specification for this data.
-[36mℹ[39m Specify the column types or set `show_col_types = FALSE` to quiet this message.[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m6[39m[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [36m──[39m [1mColumn specification[22m [36m─────────────────────────────────────────────────────────────────────────────────────────[39m
+[36mℹ[39m Specify the column types or set `show_col_types = FALSE` to quiet this message.[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [1mRows: [22m[34m120[39m [1mColumns: [22m[34m6[39m[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - [36m──[39m [1mColumn specification[22m [36m───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
 [1mDelimiter:[22m ","
 [31mchr[39m (3): Well, Culture, Treatment
 [32mdbl[39m (3): N_ug_L, P_ug_L, Plate[MESSAGE] ./rawdata_processing_scripts/LE082523.Rmd - 
